@@ -54,16 +54,57 @@
     .dot.green { background: #27c93f; }
     .code-title { color: #b08c9c; font-size: 12px; }
     .code-close { color: #8c6d7c; font-size: 16px; line-height: 1; padding: 4px; }
+
     .code-body {
-      padding: 7px 10px 10px 0; font-size: 11px; line-height: 1.48;
-      overflow: hidden; color: #ecd6e0; white-space: pre; flex: 1;
+      position: relative;
+      padding: 6px 10px 8px 0;
+      font-size: 11px;
+      line-height: 16px;
+      overflow: hidden;
+      color: #ecd6e0;
+      flex: 1;
     }
-    .ln { display: inline-block; width: 30px; text-align: right; padding-right: 10px; color: #654c58; user-select: none; }
+    .code-inner {
+      will-change: transform;
+    }
+    .code-line {
+      height: 16px;
+      white-space: pre;
+      padding-left: 8px;
+      border-left: 2px solid transparent;
+      overflow: hidden;
+    }
+    .code-line.active {
+      border-left-color: #ff7b9c;
+      background: rgba(255, 123, 156, 0.10);
+    }
+    .ln {
+      display: inline-block;
+      width: 28px;
+      text-align: right;
+      padding-right: 10px;
+      color: #654c58;
+      user-select: none;
+    }
     .kw { color: #ff7b9c; }
     .var { color: #ffd0e2; }
     .str { color: #ffb37a; }
     .num { color: #f7cd77; }
     .cmt { color: #7c6270; }
+    .fn { color: #ff9ec4; }
+
+    .cursor-block {
+      display: inline-block;
+      width: 6px;
+      height: 11px;
+      background: #ffd0e2;
+      vertical-align: -1px;
+      margin-left: 1px;
+      animation: blinkBlock 0.75s steps(1) infinite;
+    }
+    @keyframes blinkBlock {
+      50% { opacity: 0; }
+    }
   </style>
 </head>
 <body>
@@ -81,65 +122,11 @@
         <div class="code-title">bloom.py — main()</div>
         <div class="code-close">×</div>
       </div>
-      <div class="code-body" id="codeBody"></div>
+      <div class="code-body" id="codeBody">
+        <div class="code-inner" id="codeInner"></div>
+      </div>
     </div>
   </div>
-
-  <script id="py-src" type="text/plain">
-# bloom.py — «5 апостол вайбкодит»: маленькая роза + выраженная чашечка
-import math
-
-WORD = "█▓▒░"                          # чёткие блоки для контуров
-DURATION, DISSOLVE_AT = 15.0, 10.9
-SWEEP = 2.3
-SPIN_SPEED = 0.36
-ROSE_SCALE = 0.66                      # бутон ещё меньше; стебель тот же
-STEM_Y_ATTACH = -0.14
-
-ROSE_LAYERS = [                        # k, rBase, rMax, yBase, len, curl, yDrop
-    (7, 0.13, 0.78, -0.16, 0.70,  0.16, 0.24),
-    (7, 0.10, 0.64, -0.06, 0.70,  0.09, 0.13),
-    (6, 0.08, 0.49,  0.04, 0.66,  0.02, 0.04),
-    (5, 0.06, 0.34,  0.11, 0.60, -0.06, 0.00),
-    (5, 0.04, 0.21,  0.17, 0.52, -0.12, 0.00),
-    (3, 0.03, 0.12,  0.21, 0.40, -0.16, 0.00),
-]
-
-STEM_RANGE = (-1.02, -0.14)
-LEAVES = [
-    (-0.52,  0.05,        0.82, 0.26),
-    (-0.74, math.pi-0.12, 0.76, 0.24),
-]
-
-CALYX_COUNT = 5                        # выраженные листья по контуру розы
-CALYX_LEN, CALYX_HW = 0.40, 0.17
-
-T_STEM, D_STEM = 0.25, 1.45
-T_LEAF, D_LEAF = 1.05, 1.25
-T_ROSE, D_ROSE = 1.85, 2.50
-T_CALYX, D_CALYX = 1.50, 1.60
-
-LIGHT = (-0.34, 0.56, 0.75)
-TAU = 2 * math.pi
-
-
-def main():
-    screen = Screen(title="5 апостол вайбкодит", width=480, height=854)
-    typing = Typewriter("5 апостол вайбкодит", start=0.35, delay=0.14)
-    while screen.open:
-        t, dt = screen.time, screen.dt
-        screen.title(typing.text(t))        # печатающаяся строка с курсором |
-        tc = t % DURATION
-        if tc < DISSOLVE_AT:
-            render(screen, tc)
-        else:
-            dissolve(screen, tc, dt)
-        screen.flip(fps=60)
-
-
-if __name__ == "__main__":
-    main()
-  </script>
 
   <script>
     (function () {
@@ -171,7 +158,7 @@ if __name__ == "__main__":
       const T_ROSE = 1.85, D_ROSE = 2.50;
       const T_CALYX = 1.50, D_CALYX = 1.60;
 
-      // Печатающаяся строка (как в первой версии)
+      // Печатающаяся строка сверху
       const TITLE_TEXT = "5 апостол вайбкодит";
       const TYPE_START = 0.35;
       const TYPE_DELAY = 0.14;
@@ -186,7 +173,7 @@ if __name__ == "__main__":
         { count: 3, rBase: 0.03, rMax: 0.12, yBase:  0.21, len: 0.40, hwMax: 1.05, curl: -0.16, cup: 1.22, twist: 0.34, shade: 1.08, yDrop: 0.00 }
       ];
 
-      // Листья на стебле (геометрия прежняя)
+      // Листья на стебле
       const LEAVES = [
         { attachY: -0.52, phiAttach: 0.05,           len: 0.82, hwMax: 0.26, start: T_LEAF,        dur: D_LEAF },
         { attachY: -0.74, phiAttach: Math.PI - 0.12, len: 0.76, hwMax: 0.24, start: T_LEAF + 0.30, dur: D_LEAF }
@@ -292,7 +279,7 @@ if __name__ == "__main__":
       const zBuf = new Float32Array(TOTAL);
       const hit = new Uint8Array(TOTAL);
       const partBuf = new Int16Array(TOTAL);
-      const kindBuf = new Uint8Array(TOTAL); // 0 = rose, 1 = leaf/calyx, 2 = stem
+      const kindBuf = new Uint8Array(TOTAL);
       const uBuf = new Float32Array(TOTAL);
       const vBuf = new Float32Array(TOTAL);
       const lightBuf = new Float32Array(TOTAL);
@@ -358,7 +345,7 @@ if __name__ == "__main__":
         return timeOffset;
       }
 
-      // --- Печатающаяся строка с курсором | ---
+      // --- Печатающаяся строка сверху ---
       const titleEl = document.getElementById("titleText");
       function updateTitle(t) {
         if (!titleEl) return;
@@ -379,6 +366,237 @@ if __name__ == "__main__":
         }
       }
 
+      // --- Бегущая строка кода внизу (печать + автоскролл) ---
+      const CODE_LINES = [
+        "import math",
+        "",
+        "WORD = \"█▓▒░\"                 # чёткие блоки",
+        "DURATION, DISSOLVE_AT = 15.0, 10.9",
+        "SWEEP = 2.3",
+        "SPIN_SPEED = 0.36",
+        "ROSE_SCALE = 0.66             # бутон меньше",
+        "STEM_Y_ATTACH = -0.14",
+        "",
+        "ROSE_LAYERS = [",
+        "    (7, 0.13, 0.78, -0.16, 0.70,  0.16, 0.24),",
+        "    (7, 0.10, 0.64, -0.06, 0.70,  0.09, 0.13),",
+        "    (6, 0.08, 0.49,  0.04, 0.66,  0.02, 0.04),",
+        "    (5, 0.06, 0.34,  0.11, 0.60, -0.06, 0.00),",
+        "    (5, 0.04, 0.21,  0.17, 0.52, -0.12, 0.00),",
+        "    (3, 0.03, 0.12,  0.21, 0.40, -0.16, 0.00),",
+        "]",
+        "",
+        "LEAVES = [",
+        "    (-0.52,  0.05,        0.82, 0.26),",
+        "    (-0.74, math.pi-0.12, 0.76, 0.24),",
+        "]",
+        "CALYX_COUNT, CALYX_LEN = 5, 0.40",
+        "T_STEM, D_STEM = 0.25, 1.45",
+        "T_LEAF, D_LEAF = 1.05, 1.25",
+        "T_ROSE, D_ROSE = 1.85, 2.50",
+        "T_CALYX, D_CALYX = 1.50, 1.60",
+        "",
+        "def shade(nx, ny, nz, u, v):",
+        "    ndotl = max(0, nx*Lx + ny*Ly + nz*Lz)",
+        "    rim = 0.22 * max(0, nz*0.5 + 0.5)",
+        "    return 0.16 + 0.58*ndotl + rim",
+        "",
+        "def render(screen, tc):",
+        "    spin = SPIN_SPEED * tc",
+        "    calyx_g = ease((tc - T_CALYX) / D_CALYX)",
+        "    rose_g = ease((tc - T_ROSE) / D_ROSE)",
+        "    for li, layer in enumerate(ROSE_LAYERS):",
+        "        lg = ease((tc - T_ROSE - li*0.13) / D_ROSE)",
+        "        grow = 0.14 + 0.86 * lg",
+        "        target_r = max(layer[1], layer[2] * grow)",
+        "        ...",
+        "    outline_pass(zbuf, part_buf, BANDS)",
+        "",
+        "def dissolve(screen, tc, dt):",
+        "    for p in screen.particles(start=DISSOLVE_AT, sweep=SWEEP):",
+        "        age = tc - p.born",
+        "        swirl = (16 + 14*p.h2) * (1 if p.h1 > 0.5 else -1)",
+        "        p.x += (p.nx*rad - p.ny*swirl) * dt",
+        "        p.y += (p.ny*rad + p.nx*swirl - lift) * dt",
+        "        p.fade(1.0 - smoothstep(0.10, 0.90, age/SWEEP))",
+        "",
+        "def main():",
+        "    screen = Screen(title=\"5 апостол вайбкодит\")",
+        "    typing = Typewriter(\"5 апостол вайбкодит\")",
+        "    while screen.open:",
+        "        t, dt = screen.time, screen.dt",
+        "        tc = t % DURATION",
+        "        render(screen, tc) if tc < DISSOLVE_AT else dissolve(screen, tc, dt)",
+        "        screen.flip(fps=60)",
+      ];
+
+      const CODE_START_LINE = 17;
+      const CODE_CHARS_PER_SEC = 96;
+      const CODE_LINE_H = 16;
+      const MAX_VISIBLE_LINES = 9;
+
+      const codeInner = document.getElementById("codeInner");
+      const codeLineEls = [];
+      const codeLineFullHtml = [];
+      let totalCodeChars = 0;
+      const lineCharStarts = [];
+
+      function escHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function highlightCodeLine(raw) {
+        let out = "";
+        let i = 0;
+        const n = raw.length;
+        const kwSet = new Set([
+          "import", "def", "return", "for", "in", "while",
+          "if", "else", "and", "or", "True", "False", "None"
+        ]);
+
+        while (i < n) {
+          const ch = raw[i];
+
+          if (ch === "#") {
+            out += `<span class="cmt">${escHtml(raw.slice(i))}</span>`;
+            break;
+          }
+
+          if (ch === '"' || ch === "'") {
+            let j = i + 1;
+            while (j < n && raw[j] !== ch) {
+              if (raw[j] === "\\") j++;
+              j++;
+            }
+            const end = Math.min(n, j + 1);
+            out += `<span class="str">${escHtml(raw.slice(i, end))}</span>`;
+            i = end;
+            continue;
+          }
+
+          if (/[0-9]/.test(ch)) {
+            let j = i + 1;
+            while (j < n && /[0-9.]/.test(raw[j])) j++;
+            out += `<span class="num">${escHtml(raw.slice(i, j))}</span>`;
+            i = j;
+            continue;
+          }
+
+          if (/[A-Za-z_]/.test(ch)) {
+            let j = i + 1;
+            while (j < n && /[A-Za-z0-9_]/.test(raw[j])) j++;
+            const word = raw.slice(i, j);
+            if (kwSet.has(word)) {
+              out += `<span class="kw">${escHtml(word)}</span>`;
+            } else {
+              let k = j;
+              while (k < n && raw[k] === " ") k++;
+              if (raw[k] === "(") {
+                out += `<span class="fn">${escHtml(word)}</span>`;
+              } else {
+                out += escHtml(word);
+              }
+            }
+            i = j;
+            continue;
+          }
+
+          out += escHtml(ch);
+          i++;
+        }
+        return out;
+      }
+
+      function initCodeWindow() {
+        codeInner.innerHTML = "";
+        codeLineEls.length = 0;
+        codeLineFullHtml.length = 0;
+        lineCharStarts.length = 0;
+        totalCodeChars = 0;
+
+        for (let i = 0; i < CODE_LINES.length; i++) {
+          lineCharStarts.push(totalCodeChars);
+          const raw = CODE_LINES[i];
+          totalCodeChars += raw.length + 1;
+
+          const fullHtml = highlightCodeLine(raw);
+          codeLineFullHtml.push(fullHtml);
+
+          const lineEl = document.createElement("div");
+          lineEl.className = "code-line";
+
+          const lnEl = document.createElement("span");
+          lnEl.className = "ln";
+          lnEl.textContent = String(CODE_START_LINE + i);
+
+          const txtEl = document.createElement("span");
+          txtEl.className = "txt";
+
+          lineEl.appendChild(lnEl);
+          lineEl.appendChild(txtEl);
+          codeInner.appendChild(lineEl);
+
+          codeLineEls.push({ lineEl, txtEl });
+        }
+      }
+
+      let lastCodePos = -1;
+      let smoothCodeScroll = 0;
+
+      function updateCodeWindow(t, dt) {
+        if (!codeLineEls.length) return;
+
+        // Позиция печати, зацикленная на 15-секундный цикл
+        const cycleT = ((t % DURATION) + DURATION) % DURATION;
+        const rawPos = Math.floor(cycleT * CODE_CHARS_PER_SEC);
+        const pos = totalCodeChars > 0 ? (rawPos % totalCodeChars) : 0;
+
+        // Находим текущую строку и символ
+        let curLine = 0;
+        for (let i = 0; i < lineCharStarts.length; i++) {
+          if (pos >= lineCharStarts[i]) curLine = i;
+          else break;
+        }
+        const curCol = Math.min(
+          CODE_LINES[curLine].length,
+          Math.max(0, pos - lineCharStarts[curLine])
+        );
+
+        if (pos !== lastCodePos) {
+          lastCodePos = pos;
+
+          for (let i = 0; i < CODE_LINES.length; i++) {
+            const { lineEl, txtEl } = codeLineEls[i];
+
+            if (i < curLine) {
+              txtEl.innerHTML = codeLineFullHtml[i];
+              lineEl.classList.remove("active");
+            } else if (i === curLine) {
+              const partialRaw = CODE_LINES[i].slice(0, curCol);
+              txtEl.innerHTML = highlightCodeLine(partialRaw) + '<span class="cursor-block"></span>';
+              lineEl.classList.add("active");
+            } else {
+              txtEl.innerHTML = "";
+              lineEl.classList.remove("active");
+            }
+          }
+        }
+
+        // Плавный бегущий скролл вверх
+        const targetScroll = Math.max(0, (curLine - MAX_VISIBLE_LINES + 1) * CODE_LINE_H);
+        const k = Math.min(1, (dt || 0.016) * 8);
+        smoothCodeScroll += (targetScroll - smoothCodeScroll) * k;
+
+        // Если цикл только начался — быстро возвращаем скролл к началу
+        if (cycleT < 0.4) {
+          smoothCodeScroll *= 0.78;
+          if (smoothCodeScroll < 0.5) smoothCodeScroll = 0;
+        }
+
+        codeInner.style.transform = `translateY(${-smoothCodeScroll.toFixed(2)}px)`;
+      }
+
+      // --- Растеризация ---
       function commit(gx, gy, depth, partId, kind, u, v, sh, gi) {
         if (gx < 1 || gx >= GW - 1 || gy < 1 || gy >= GH - 1) return;
         const ci = gy * GW + gx;
@@ -401,7 +619,6 @@ if __name__ == "__main__":
         return [gx, gy, depth];
       }
 
-      // --- Растеризация ---
       function rasterizePlant(tc) {
         zBuf.fill(-1e9);
         hit.fill(0);
@@ -715,11 +932,17 @@ if __name__ == "__main__":
       }
 
       // --- Главный рендер ---
+      let prevNow = performance.now();
+
       function render(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - prevNow) / 1000));
+        prevNow = now;
+
         const absT = getTime(now);
         const tc = ((absT % DURATION) + DURATION) % DURATION;
 
-        updateTitle(absT); // печатающаяся строка с курсором
+        updateTitle(absT);
+        updateCodeWindow(absT, dt);
 
         const W = canvas._W, H = canvas._H;
         const cx = W * 0.5;
@@ -907,28 +1130,6 @@ if __name__ == "__main__":
         requestAnimationFrame(render);
       }
 
-      function initCodeWindow() {
-        const src = document.getElementById("py-src").textContent.trim().split("\n");
-        const body = document.getElementById("codeBody");
-        const maxLines = 16;
-        let html = "";
-
-        for (let i = 0; i < Math.min(src.length, maxLines); i++) {
-          const lineNo = i + 2;
-          let esc = src[i]
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;");
-
-          esc = esc.replace(/(#.*)$/, '<span class="cmt">$1</span>');
-          esc = esc.replace(/\b(import|def|return|for|in|class)\b/g, '<span class="kw">$1</span>');
-          esc = esc.replace(/(&quot;|")([^"&]*(&quot;|"))/g, '<span class="str">$1$2$3</span>');
-          esc = esc.replace(/\b(\d+\.\d+|\d+)\b/g, '<span class="num">$1</span>');
-
-          html += `<span class="ln">${lineNo}</span>${esc}\n`;
-        }
-        body.innerHTML = html;
-      }
       initCodeWindow();
 
       window.__rose = {
