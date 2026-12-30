@@ -30,7 +30,7 @@ PUBLIC_URL = (os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_UR
 WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").strip() or secrets.token_urlsafe(24)
 API = f"https://api.telegram.org/bot{BOT_TOKEN}/"
 
-BOT_TEXT = "<b><i>для тебя</i></b> 🌸"
+BOT_TEXT = "<b><i>подписчику</i></b> 🫰"
 
 
 def app_url() -> str:
