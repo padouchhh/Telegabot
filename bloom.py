@@ -49,6 +49,36 @@ def stem_x(y):
     return 0.06 * math.sin((y + 0.6) * 2.4)
 
 
+def rose_color(v):
+    """Бордовый -> малиновый -> ярко-розовый -> нежно-розовый блик."""
+    if v < 0.22:
+        k = v / 0.22
+        return (72 + 68 * k, 8 + 16 * k, 34 + 28 * k)
+    if v < 0.52:
+        k = (v - 0.22) / 0.30
+        return (140 + 78 * k, 24 + 36 * k, 62 + 56 * k)
+    if v < 0.80:
+        k = (v - 0.52) / 0.28
+        return (218 + 34 * k, 60 + 68 * k, 118 + 64 * k)
+    k = (v - 0.80) / 0.20
+    return (252 + 3 * k, 128 + 108 * k, 182 + 66 * k)
+
+
+def leaf_color(v):
+    """Тёмно-изумрудный -> зелёный -> мятный блик."""
+    if v < 0.25:
+        k = v / 0.25
+        return (8 + 12 * k, 34 + 26 * k, 22 + 14 * k)
+    if v < 0.55:
+        k = (v - 0.25) / 0.30
+        return (20 + 24 * k, 60 + 52 * k, 36 + 32 * k)
+    if v < 0.82:
+        k = (v - 0.55) / 0.27
+        return (44 + 60 * k, 112 + 78 * k, 68 + 52 * k)
+    k = (v - 0.82) / 0.18
+    return (104 + 96 * k, 190 + 62 * k, 120 + 94 * k)
+
+
 def render(screen, tc):
     # Стебель и его листья без изменений.
     # Чашелистики (5 листьев) появляются перед розой и обрамляют её контур:
@@ -61,7 +91,7 @@ def render(screen, tc):
 
 
 def dissolve(screen, tc, dt):
-    # Динамичный вихревой разлёт с искрами (как прежде).
+    # Динамичный вихревой разлёт с искрами.
     for p in screen.particles(start=DISSOLVE_AT, sweep=SWEEP):
         age = tc - p.born
         h1, h2 = p.rnd, (p.rnd * 3.7) % 1.0
@@ -80,7 +110,7 @@ def main():
     typing = Typewriter("5 апостол вайбкодит", start=0.35, delay=0.14)
     while screen.open:
         t, dt = screen.time, screen.dt
-        screen.title(typing.text(t))
+        screen.title(typing.text(t))        # печатающаяся строка с курсором |
         tc = t % DURATION
         if tc < DISSOLVE_AT:
             render(screen, tc)
