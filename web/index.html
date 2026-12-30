@@ -28,7 +28,7 @@
       text-shadow: 0 0 18px rgba(255, 110, 175, 0.48);
       z-index: 5; pointer-events: none;
       font-family: "Courier New", monospace;
-      white-space: nowrap;
+      white-space: pre;
     }
     .code-window {
       position: absolute; left: 10px; right: 10px; bottom: 10px;
@@ -68,7 +68,7 @@
 </head>
 <body>
   <div id="app">
-    <div class="title">5 апостол вайбкодит</div>
+    <div class="title" id="titleText">|</div>
     <canvas id="roseCanvas"></canvas>
 
     <div class="code-window">
@@ -95,7 +95,6 @@ SWEEP = 2.3
 SPIN_SPEED = 0.36
 ROSE_SCALE = 0.66                      # бутон ещё меньше; стебель тот же
 STEM_Y_ATTACH = -0.14
-CALYX_COUNT = 5                        # выраженные листья по контуру розы
 
 ROSE_LAYERS = [                        # k, rBase, rMax, yBase, len, curl, yDrop
     (7, 0.13, 0.78, -0.16, 0.70,  0.16, 0.24),
@@ -106,10 +105,40 @@ ROSE_LAYERS = [                        # k, rBase, rMax, yBase, len, curl, yDrop
     (3, 0.03, 0.12,  0.21, 0.40, -0.16, 0.00),
 ]
 
-def render(screen, tc):
-    # плавное раскрытие, без дрожи; чашечка листьев обрамляет бутон
-    lg = ease((tc - 1.85) / 2.50)
-    ...
+STEM_RANGE = (-1.02, -0.14)
+LEAVES = [
+    (-0.52,  0.05,        0.82, 0.26),
+    (-0.74, math.pi-0.12, 0.76, 0.24),
+]
+
+CALYX_COUNT = 5                        # выраженные листья по контуру розы
+CALYX_LEN, CALYX_HW = 0.40, 0.17
+
+T_STEM, D_STEM = 0.25, 1.45
+T_LEAF, D_LEAF = 1.05, 1.25
+T_ROSE, D_ROSE = 1.85, 2.50
+T_CALYX, D_CALYX = 1.50, 1.60
+
+LIGHT = (-0.34, 0.56, 0.75)
+TAU = 2 * math.pi
+
+
+def main():
+    screen = Screen(title="5 апостол вайбкодит", width=480, height=854)
+    typing = Typewriter("5 апостол вайбкодит", start=0.35, delay=0.14)
+    while screen.open:
+        t, dt = screen.time, screen.dt
+        screen.title(typing.text(t))        # печатающаяся строка с курсором |
+        tc = t % DURATION
+        if tc < DISSOLVE_AT:
+            render(screen, tc)
+        else:
+            dissolve(screen, tc, dt)
+        screen.flip(fps=60)
+
+
+if __name__ == "__main__":
+    main()
   </script>
 
   <script>
@@ -133,7 +162,7 @@ def render(screen, tc):
       const TOTAL = GW * GH;
 
       const SX = 58, SY = 58, CX = 64, CY = 62, YMID = -0.24, TILT = 0.20;
-      const ROSE_SCALE = 0.66;           // бутон розы меньше
+      const ROSE_SCALE = 0.66;
       const STEM_Y_ATTACH = -0.14;
 
       // Тайминги появления
@@ -141,6 +170,11 @@ def render(screen, tc):
       const T_LEAF = 1.05, D_LEAF = 1.25;
       const T_ROSE = 1.85, D_ROSE = 2.50;
       const T_CALYX = 1.50, D_CALYX = 1.60;
+
+      // Печатающаяся строка (как в первой версии)
+      const TITLE_TEXT = "5 апостол вайбкодит";
+      const TYPE_START = 0.35;
+      const TYPE_DELAY = 0.14;
 
       // Слои розы
       const ROSE_LAYERS = [
@@ -158,7 +192,7 @@ def render(screen, tc):
         { attachY: -0.74, phiAttach: Math.PI - 0.12, len: 0.76, hwMax: 0.24, start: T_LEAF + 0.30, dur: D_LEAF }
       ];
 
-      // Чашелистики вокруг бутона (обрамляют контур розы)
+      // Чашелистики вокруг бутона
       const CALYX_COUNT = 5;
       const CALYX_LEN = 0.40;
       const CALYX_HW = 0.17;
@@ -324,6 +358,27 @@ def render(screen, tc):
         return timeOffset;
       }
 
+      // --- Печатающаяся строка с курсором | ---
+      const titleEl = document.getElementById("titleText");
+      function updateTitle(t) {
+        if (!titleEl) return;
+
+        if (t < TYPE_START) {
+          titleEl.textContent = "|";
+          return;
+        }
+
+        const n = Math.floor((t - TYPE_START) / TYPE_DELAY);
+        const shown = TITLE_TEXT.slice(0, Math.min(TITLE_TEXT.length, Math.max(0, n)));
+
+        if (shown.length < TITLE_TEXT.length) {
+          titleEl.textContent = shown + "|";
+        } else {
+          const cursorOn = (t * 2.2) % 1 < 0.55;
+          titleEl.textContent = shown + (cursorOn ? "|" : "\u00A0");
+        }
+      }
+
       function commit(gx, gy, depth, partId, kind, u, v, sh, gi) {
         if (gx < 1 || gx >= GW - 1 || gy < 1 || gy >= GH - 1) return;
         const ci = gy * GW + gx;
@@ -356,7 +411,7 @@ def render(screen, tc):
         const spin = SPIN_SPEED * tc;
         const cs = Math.cos(spin), ss = Math.sin(spin);
 
-        // 1) СТЕБЕЛЬ (без изменений)
+        // 1) СТЕБЕЛЬ
         const stemGrow = ease((tc - T_STEM) / D_STEM);
         if (stemGrow > 0.005) {
           const vSteps = 28, phiSteps = 10;
@@ -388,7 +443,7 @@ def render(screen, tc):
           }
         }
 
-        // 2) ЛИСТЬЯ НА СТЕБЛЕ (геометрия прежняя, контуры усилены ниже)
+        // 2) ЛИСТЬЯ НА СТЕБЛЕ
         for (let li = 0; li < LEAVES.length; li++) {
           const L = LEAVES[li];
           const leafGrow = ease((tc - L.start) / L.dur);
@@ -443,7 +498,7 @@ def render(screen, tc):
           }
         }
 
-        // 2.5) ЧАШЕЛИСТИКИ ВОКРУГ БУТОНА — выраженные листья по контуру розы
+        // 2.5) ЧАШЕЛИСТИКИ ВОКРУГ БУТОНА
         const calyxGrow = ease((tc - T_CALYX) / D_CALYX);
         if (calyxGrow > 0.005) {
           const attachY = STEM_Y_ATTACH;
@@ -468,7 +523,6 @@ def render(screen, tc):
               if (hw < 0.004) continue;
 
               const dOut = CALYX_LEN * Math.pow(s, 0.88);
-              // Изгиб: сначала чуть вниз, затем вверх — огибает нижний контур розы
               const yRise = -0.16 * s + 0.34 * s * s;
 
               for (let ui = 0; ui < uSteps; ui++) {
@@ -490,7 +544,7 @@ def render(screen, tc):
 
                 const ndotl = Math.max(0, nX * Lx + nY * Ly + nZ * Lz);
                 let sh = (0.24 + 0.64 * ndotl + 0.18 * clamp01(0.5 + 0.5 * (rdx * 0.4 + rdz * 0.2))) * 1.02;
-                if (Math.abs(u) < 0.10) sh *= 0.70; // прожилка
+                if (Math.abs(u) < 0.10) sh *= 0.70;
                 sh *= (0.40 + 0.60 * tipFade);
 
                 const [gx, gy, depth] = projectPoint(X, yLeaf, Z);
@@ -501,7 +555,7 @@ def render(screen, tc):
           }
         }
 
-        // 3) РОЗА (бутон уменьшен; стебель не меняется)
+        // 3) РОЗА
         if (tc > T_ROSE) {
           let pidCounter = 0;
           for (let li = 0; li < ROSE_LAYERS.length; li++) {
@@ -567,7 +621,6 @@ def render(screen, tc):
                   let sh = 0.16 + 0.58 * ndotl + 0.22 * front;
                   sh *= L.shade * (0.38 + 0.62 * lg) * (0.94 + 0.12 * pRnd);
 
-                  // Бутон меньше; стебель и листья не масштабируются
                   const Xr = X * ROSE_SCALE;
                   const Zr = Z * ROSE_SCALE;
                   const yr = STEM_Y_ATTACH + (y - STEM_Y_ATTACH) * ROSE_SCALE;
@@ -583,7 +636,7 @@ def render(screen, tc):
         }
       }
 
-      // --- Чёткие контуры (усилены для листьев и чашелистиков) ---
+      // --- Чёткие контуры ---
       function shadeAndOutline() {
         const BANDS = [4, 10, 16, 23, 28];
         const dirs = [
@@ -634,7 +687,6 @@ def render(screen, tc):
             if (emptyNeighbor) {
               const lightSide = (x / GW + (GH - y) / GH) * 0.5;
               if (kind === 1) {
-                // Листья и чашелистики: яркая внешняя обводка по всему контуру
                 lvl = lightSide > 0.42 ? 31 : 16;
               } else {
                 lvl = lightSide > 0.50 ? 30 : 4;
@@ -643,11 +695,9 @@ def render(screen, tc):
 
             if (kind === 1) {
               const isCalyx = pid >= 3000;
-              // Прожилка и боковые канты
               if (Math.abs(u) < 0.10) lvl = Math.max(2, lvl - 6);
               if (Math.abs(u) > 0.80 && v > 0.08 && v < 0.95) lvl = Math.max(lvl, isCalyx ? 29 : 27);
               if (v > 0.90) lvl = Math.max(lvl, 30);
-              // Кончик чашелистика — самый яркий, чтобы чётко читался вокруг розы
               if (isCalyx && v > 0.78) lvl = Math.max(lvl, 31);
             } else if (kind === 2) {
               if (v > 0.98) lvl = Math.max(lvl, 24);
@@ -668,6 +718,8 @@ def render(screen, tc):
       function render(now) {
         const absT = getTime(now);
         const tc = ((absT % DURATION) + DURATION) % DURATION;
+
+        updateTitle(absT); // печатающаяся строка с курсором
 
         const W = canvas._W, H = canvas._H;
         const cx = W * 0.5;
